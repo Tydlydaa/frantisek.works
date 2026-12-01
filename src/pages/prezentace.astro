@@ -64,13 +64,23 @@ const BLOCKS: Block[] = [
     ],
   },
 ];
+
+// Slide 5 — samostatná tabulka s čísly
+const STATS = [
+  { year: 2022, locations: 1,  kids: 24 },
+  { year: 2023, locations: 7,  kids: 106 },
+  { year: 2024, locations: 10, kids: 174 },
+  { year: 2025, locations: 6,  kids: 132 },
+  { year: 2026, locations: 1,  kids: 12 },
+];
+const maxKids = Math.max(...STATS.map(s => s.kids));
 ---
 
 <Layout title="Prezentace — František Pfann">
   <div class="presenter">
 
     <div class="bar">
-      <span class="counter"><span id="current">1</span> / {BLOCKS.length}</span>
+      <span class="counter"><span id="current">1</span> / {BLOCKS.length + 1}</span>
       <div class="nav-buttons">
         <button id="prev" aria-label="Předchozí">←</button>
         <button id="next" aria-label="Další">→</button>
@@ -92,6 +102,32 @@ const BLOCKS: Block[] = [
         </section>
       ))}
     </div>
+
+    <!-- Samostatný slide s čísly (krok za čtyřmi bloky) -->
+    <section class="numbers" id="numbers" hidden>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Rok</th>
+            <th scope="col" class="num">Počet lokací</th>
+            <th scope="col" class="num">Počet dětí</th>
+            <th scope="col" class="viz"><span class="sr-only">Graf počtu dětí</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {STATS.map(s => (
+            <tr>
+              <th scope="row">{s.year}</th>
+              <td class="num">{s.locations}</td>
+              <td class="num">{s.kids}</td>
+              <td class="viz" aria-hidden="true">
+                <span class="kids-bar" style={`width:${(s.kids / maxKids) * 100}%`}></span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
 
   </div>
 </Layout>
@@ -193,6 +229,51 @@ const BLOCKS: Block[] = [
     .board { grid-template-columns: 1fr; gap: var(--space-md); }
   }
 
+  .board[hidden], .numbers[hidden] { display: none; }
+
+  /* Slide 5 — čísla */
+  .numbers {
+    background: var(--surface);
+    border-radius: var(--r-lg);
+    padding: 1.5rem 1.75rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-h2);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    padding: 0.9rem 1rem;
+    text-align: left;
+    border-bottom: 0.5px solid var(--border);
+  }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: none; }
+  thead th {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--muted);
+  }
+  tbody th { font-weight: var(--weight-medium); }
+  .num { text-align: right; width: 1%; white-space: nowrap; }
+  .viz { width: 45%; padding-left: 1.5rem; }
+  .kids-bar {
+    display: block;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--coral);
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  @media (max-width: 760px) {
+    table { font-size: var(--text-md); }
+    th, td { padding: 0.6rem 0.5rem; }
+    .viz { width: 30%; padding-left: 0.75rem; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .block, .block.shown { transition: none; transform: none; }
   }
@@ -205,19 +286,25 @@ const BLOCKS: Block[] = [
   const counter = document.getElementById('current')!;
   const board = document.getElementById('board')!;
 
+  const numbers = document.getElementById('numbers')!;
+  // kroky 0–3 = postupné odkrývání bloků, krok 4 = samostatný slide s čísly
+  const lastStep = blocks.length;
+
   let index = 0;
 
   function render() {
+    const onNumbers = index === lastStep;
+    board.hidden = onNumbers;
+    numbers.hidden = !onNumbers;
     blocks.forEach((b, i) => {
       b.classList.toggle('shown', i <= index);
-      b.classList.toggle('current', i === index);
     });
     counter.textContent = String(index + 1);
     prevBtn.disabled = index === 0;
-    nextBtn.disabled = index === blocks.length - 1;
+    nextBtn.disabled = index === lastStep;
   }
 
-  const next = () => { if (index < blocks.length - 1) { index++; render(); } };
+  const next = () => { if (index < lastStep) { index++; render(); } };
   const prev = () => { if (index > 0) { index--; render(); } };
 
   prevBtn.addEventListener('click', prev);
