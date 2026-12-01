@@ -1,91 +1,115 @@
 ---
 // src/pages/prezentace.astro
-// Jednorázová / neveřejná stránka pro prezentaci — proklikávání přes vybrané projekty.
+// Neveřejná stránka pro prezentaci — jeden slide se čtyřmi bloky,
+// které se postupně odkrývají (šipky, mezerník nebo kliknutí).
 // Nikde v navigaci, ale dostupná na /prezentace.
+// Předchozí studijní prezentace je na /prezentace-studium.
 //
-// Jak upravit výběr: přidej/odeber/přeřaď položky v poli ITEMS níže.
-// collection: 'hlavou' | 'rukama' | 'komunitne' | 'studium'
-// slug: název .md souboru bez přípony (např. 'partyzanska-stezka')
+// Jak upravit: přepiš texty v poli BLOCKS níže. goal: null = bez řádku „Hlavní cíl“.
 
 import Layout from '../layouts/Layout.astro';
-import { getEntry, render } from 'astro:content';
 
-const ITEMS: { collection: 'hlavou' | 'rukama' | 'komunitne' | 'studium'; slug: string }[] = [
-  { collection: 'studium', slug: 'co-moje-studijni-cile' },
-  { collection: 'studium', slug: 'design-hackathon-bankovni-podvody' },
-  { collection: 'studium', slug: 'jak-jsme-rozsirili-vyzkum-o-bariery' },
-  { collection: 'studium', slug: 'jak-jsme-s-drymtymem-skoro-nic-neudelali' },
-  { collection: 'studium', slug: 'reflexe-praxe-iv-workshop-pro-tajemniky' },
-  { collection: 'studium', slug: 'camp-cx-blueprint' },
-  { collection: 'studium', slug: 'partyzanska-stezka' },
-  { collection: 'studium', slug: 'test-pristupnosti-dvorek' },
-  { collection: 'studium', slug: 'kod-ve-vytahu' },
-  { collection: 'studium', slug: 'rozjezd-truhlarskeho-studia' },
-  { collection: 'studium', slug: 'reflexe-posledniho-vi-semestru' },
-  { collection: 'studium', slug: 'bydlo-prezentace' },
-  { collection: 'studium', slug: 'co-moje-studijni-cile' },
+type Block = {
+  tone: 'coral' | 'gold' | 'mint' | 'blue';
+  title: string;
+  goal: string | null;
+  intro?: string;
+  items: string[];
+};
+
+const BLOCKS: Block[] = [
+  {
+    tone: 'coral',
+    title: 'Naplněné školičky',
+    goal: 'v 1.6. máme 90% zaplněnost školiček od září 2027 (současných)',
+    intro: 'Co pro to děláme:',
+    items: [
+      'advokační kampaň k politikům, ve spojení s APDS',
+      'Web pro Adaptaci a snižování bariér a zvyšování motivací pro to dávat děti do školičky',
+      'lokální mkt (a PR) každé školičky (navazující akce, povídání Lenky v regionech)',
+      'celorepublikové DOD s ostatními školičkami',
+    ],
+  },
+  {
+    tone: 'gold',
+    title: 'Finančně stabilnější Stovka',
+    goal: 'v srpnu máme zisk xy v prosinci xy',
+    intro: 'Co pro to děláme:',
+    items: [
+      'otevřeme 5 nových DS (Praha 4, 5, 6, 7, 10)',
+      'fungování dle přednastavených budgetů pro celý rok ?? (podpůrné týmy, rekonstrukce)',
+      'hledáme zbytečné náklady a chytře je snižujem (automatizace, jiný řešení atd.)',
+      'postavíme novou vydělávající odnož Stovky?',
+    ],
+  },
+  {
+    tone: 'mint',
+    title: 'Silnější a spokojenější organizace',
+    goal: 'Máme silnou strategii organizace na dalších 5 let a schopnost ji realizovat (měřitelnost?)',
+    intro: 'Co pro to děláme:',
+    items: [
+      'najdeme a zavedeme nového CEO',
+      'postavíme dobrou správní radu',
+      'postavíme novou dobrou strategii, která přinese nové přijmy do Stovky',
+      'dotáhneme interní komunikaci',
+    ],
+  },
+  {
+    tone: 'blue',
+    title: 'Silnější provoz',
+    goal: '?',
+    items: [
+      'digitálnější tým a šetříme si chytře práci díky AI',
+      'doplnit dle potřeb provozu',
+    ],
+  },
 ];
-
-const slides = await Promise.all(
-  ITEMS.map(async ({ collection, slug }) => {
-    const entry = await getEntry(collection, slug);
-    if (!entry) throw new Error(`Entry not found: ${collection}/${slug}`);
-    const { Content } = await render(entry);
-    return { data: entry.data, Content };
-  })
-);
 ---
 
 <Layout title="Prezentace — František Pfann">
   <div class="presenter">
 
     <div class="bar">
-      <span class="counter"><span id="current">1</span> / {slides.length}</span>
+      <span class="counter"><span id="current">1</span> / {BLOCKS.length}</span>
       <div class="nav-buttons">
         <button id="prev" aria-label="Předchozí">←</button>
         <button id="next" aria-label="Další">→</button>
       </div>
     </div>
 
-    {slides.map((slide, i) => (
-      <article class="slide" data-index={i}>
-        {slide.data.image && (
-          <div class="cover" style={`background-image: url(${slide.data.image})`} role="img" aria-label={slide.data.title} />
-        )}
-        <header class="slide-header">
-          <span class="tag">{slide.data.tag}</span>
-          <h1>{slide.data.title}</h1>
-          <p class="lead">{slide.data.description}</p>
-        </header>
-        <div class="prose">
-          <slide.Content />
-        </div>
-      </article>
-    ))}
+    <div class="board" id="board">
+      {BLOCKS.map((b, i) => (
+        <section class={`block tone-${b.tone}`} data-index={i}>
+          <span class="bar-accent" aria-hidden="true"></span>
+          <h2>{b.title}</h2>
+          {b.goal && (
+            <p class="goal"><span class="goal-label">Hlavní cíl:</span> {b.goal}</p>
+          )}
+          {b.intro && <p class="intro">{b.intro}</p>}
+          <ul>
+            {b.items.map(item => <li>{item}</li>)}
+          </ul>
+        </section>
+      ))}
+    </div>
 
   </div>
-  <div class="lightbox" id="lightbox"><img id="lightbox-img" src="" alt="" /></div>
 </Layout>
 
 <style>
   .presenter {
-    padding: var(--space-lg) 0 calc(var(--space-xl) * 1.5);
-    max-width: 700px;
+    padding: var(--space-sm) 0 var(--space-lg);
   }
 
   .bar {
-    position: sticky;
-    top: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: var(--bg);
     padding: var(--space-sm) 0;
-    margin-bottom: var(--space-lg);
+    margin-bottom: var(--space-md);
     border-bottom: 0.5px solid var(--border);
-    z-index: 10;
   }
-  .counter { font-size: var(--text-sm); color: var(--muted); }
+  .counter { font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
   .nav-buttons { display: flex; gap: 8px; }
   .nav-buttons button {
     font-family: var(--font);
@@ -97,156 +121,114 @@ const slides = await Promise.all(
     background: var(--surface);
     color: var(--text);
     cursor: pointer;
-    transition: all 0.15s;
+    transition: border-color 0.15s;
   }
   .nav-buttons button:hover { border-color: var(--text); }
   .nav-buttons button:disabled { opacity: 0.3; cursor: default; }
 
-  .slide { display: none; }
-  .slide.active { display: block; }
-
-  .cover {
-    aspect-ratio: 16 / 9;
-    border-radius: var(--r-lg);
-    background-size: contain;
-    background-position: top center;
-    background-repeat: no-repeat;
-    margin-bottom: var(--space-lg);
-    background-color: var(--surface);
+  .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    cursor: pointer;
   }
 
-  .slide-header { margin-bottom: var(--space-lg); }
-  .tag {
-    display: inline-block;
-    font-size: var(--text-2xs);
-    font-weight: var(--weight-medium);
-    border-radius: var(--r-pill);
-    padding: 3px 10px;
+  .block {
     background: var(--surface);
-    color: var(--muted);
-    margin-bottom: 10px;
+    border-radius: var(--r-lg);
+    padding: 1.5rem 1.75rem;
+    /* skryté, ale drží místo — layout se při odkrývání neposouvá */
+    opacity: 0;
+    transform: translateY(8px);
+    visibility: hidden;
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s;
   }
-  h1 {
-    font-size: var(--text-display);
-    font-weight: var(--weight-medium);
-    line-height: var(--lh-tight);
-    letter-spacing: -0.01em;
-    margin: 0 0 16px;
-    color: var(--text);
+  .block.shown {
+    opacity: 0.45;
+    transform: none;
+    visibility: visible;
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s;
   }
-  .lead {
-    font-size: var(--text-lg);
-    line-height: 1.55;
-    color: var(--text);
-    max-width: 52ch;
-    margin: 0;
-  }
+  .block.current { opacity: 1; }
 
-  .prose {
-    line-height: var(--lh);
-    color: var(--muted);
-    border-top: 0.5px solid var(--border);
-    padding-top: var(--space-lg);
-    margin-top: var(--space-lg);
+  .bar-accent {
+    display: block;
+    width: 28px;
+    height: 5px;
+    border-radius: 2px;
+    margin-bottom: 12px;
   }
-  .prose :global(h2) {
+  .tone-coral .bar-accent { background: var(--coral); }
+  .tone-gold  .bar-accent { background: var(--gold); }
+  .tone-mint  .bar-accent { background: var(--mint); }
+  .tone-blue  .bar-accent { background: var(--blue); }
+
+  h2 {
     font-size: var(--text-h2);
     font-weight: var(--weight-medium);
-    color: var(--text);
-    margin: var(--space-lg) 0 var(--space-sm);
     line-height: var(--lh-snug);
-  }
-  .prose :global(h3) {
-    font-size: var(--text-h3);
-    font-weight: var(--weight-medium);
     color: var(--text);
-    margin: var(--space-md) 0 var(--space-xs);
+    margin: 0 0 var(--space-md);
   }
-  .prose :global(p)  { margin-bottom: var(--space-md); max-width: 65ch; }
-  .prose :global(ul),
-  .prose :global(ol) { padding-left: var(--space-lg); margin-bottom: var(--space-md); }
-  .prose :global(li) { margin-bottom: var(--space-xs); }
-  .prose :global(a)  { color: var(--text); text-underline-offset: 3px; }
-  .prose :global(strong) { color: var(--text); font-weight: var(--weight-medium); }
-  .prose :global(img) { max-width: 100%; border-radius: var(--r-sm, 8px); cursor: zoom-in; }
-  .lightbox {
-    display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,0.85); z-index: 200;
-    align-items: center; justify-content: center; cursor: zoom-out;
+  .goal {
+    font-size: var(--text-md);
+    line-height: 1.5;
+    color: var(--text);
+    margin: 0 0 var(--space-md);
   }
-  .lightbox.open { display: flex; }
-  .lightbox img { max-width: 90vw; max-height: 90vh; border-radius: var(--r-sm); object-fit: contain; }
-  .prose :global(.image-row) {
-    display: flex;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-md);
-  }
-  .prose :global(.image-row) :global(p) { flex: 1 1 0; min-width: 0; margin: 0; }
-  .prose :global(.image-row) :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: var(--r-sm, 8px);
-    margin: 0;
-  }
-  @media (max-width: 640px) {
-    .prose :global(.image-row) { flex-direction: column; }
-  }
-  .prose :global(blockquote) {
-    border-left: 3px solid var(--border);
-    margin: var(--space-md) 0;
-    padding: var(--space-xs) var(--space-md);
+  .goal-label { font-weight: var(--weight-medium); }
+  .intro {
+    font-size: var(--text-sm);
     color: var(--muted);
-    font-style: italic;
+    margin: 0 0 var(--space-xs);
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.2em;
+    color: var(--muted);
+    line-height: var(--lh);
+  }
+  li { margin-bottom: var(--space-xs); }
+
+  @media (max-width: 760px) {
+    .board { grid-template-columns: 1fr; gap: var(--space-md); }
   }
 
-  @media (max-width: 640px) {
-    h1 { font-size: clamp(1.6rem, 7vw, 2.2rem); }
-    .lead { font-size: 1rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .block, .block.shown { transition: none; transform: none; }
   }
 </style>
 
 <script>
-  const slides = document.querySelectorAll<HTMLElement>('.slide');
+  const blocks = document.querySelectorAll<HTMLElement>('.block');
   const prevBtn = document.getElementById('prev') as HTMLButtonElement;
   const nextBtn = document.getElementById('next') as HTMLButtonElement;
   const counter = document.getElementById('current')!;
+  const board = document.getElementById('board')!;
 
   let index = 0;
 
   function render() {
-    slides.forEach((s, i) => s.classList.toggle('active', i === index));
+    blocks.forEach((b, i) => {
+      b.classList.toggle('shown', i <= index);
+      b.classList.toggle('current', i === index);
+    });
     counter.textContent = String(index + 1);
     prevBtn.disabled = index === 0;
-    nextBtn.disabled = index === slides.length - 1;
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    nextBtn.disabled = index === blocks.length - 1;
   }
 
-  prevBtn.addEventListener('click', () => { if (index > 0) { index--; render(); } });
-  nextBtn.addEventListener('click', () => { if (index < slides.length - 1) { index++; render(); } });
+  const next = () => { if (index < blocks.length - 1) { index++; render(); } };
+  const prev = () => { if (index > 0) { index--; render(); } };
+
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+  board.addEventListener('click', next);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') nextBtn.click();
-    if (e.key === 'ArrowLeft') prevBtn.click();
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
   });
 
   render();
-
-  // Lightbox
-  const lightbox = document.getElementById('lightbox')!;
-  const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement;
-  function openLightbox(img: HTMLImageElement) {
-    lightboxImg.src = img.src; lightboxImg.alt = img.alt;
-    lightbox.classList.add('open'); document.body.style.overflow = 'hidden';
-  }
-  function closeLightbox() { lightbox.classList.remove('open'); document.body.style.overflow = ''; }
-  function bindImages() {
-    document.querySelectorAll<HTMLImageElement>('.prose img').forEach(img => {
-      img.onclick = () => openLightbox(img);
-    });
-  }
-  lightbox.addEventListener('click', closeLightbox);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
-  // Re-bind after each slide change (slides are already in DOM, so one-time bind is enough)
-  bindImages();
 </script>
